@@ -14,14 +14,20 @@
     if ($mysqli->connect_error) {
         die("Ошибка подключения: " . $mysqli->connect_error);
     };
-    echo "Подключение успешно";
-    ShowStudents($mysqli);
-    function ShowStudents(mysqli $mysqli) {
-        $stmt = $mysqli->prepare('SELECT * FROM students');
+    echo "Подключение успешно <br>";
 
+    $users = Execute($mysqli, "SELECT * FROM students");
+    
+    echo print_r($users->fetch_all());
+
+    function Execute(mysqli $db, string $query_string){
+        return $db->query($query_string);
+    }
+
+    function Execute_With_Params(mysqli $db, string $query_string, string $param_types, array ...$bind_param){
+        $stmt = $db->prepare($query_string);
+        $stmt->bind_param($param_types, $bind_param);
         $stmt->execute();
-        $result = $stmt->get_result();
-        
-        $stmt->close();
-    };
+        return $stmt->get_result();
+    }
 ?>

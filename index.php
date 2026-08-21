@@ -1,33 +1,67 @@
 <?php
-    include("./env_loader.php");
-    
-    $host = $_ENV["HOSTNAME"];
-    $user = $_ENV["USER"];
-    $pass = $_ENV["PASSWORD"];
-    $db_name = $_ENV["DB_NAME"];
-    $port = $_ENV["PORT"];
-    $charset = $_ENV["CHARSET"];
-    $mysqli = new mysqli($host, $user, $pass, $db_name, $port);
-    $mysqli->set_charset($charset);
-    $mysqli->options(MYSQLI_OPT_INT_AND_FLOAT_NATIVE, 1);
-
-    if ($mysqli->connect_error) {
-        die("Ошибка подключения: " . $mysqli->connect_error);
-    };
-    echo "Подключение успешно <br>";
-
-    $users = Execute($mysqli, "SELECT * FROM students");
-    
-    echo print_r($users->fetch_all());
-
-    function Execute(mysqli $db, string $query_string){
-        return $db->query($query_string);
-    }
-
-    function Execute_With_Params(mysqli $db, string $query_string, string $param_types, array ...$bind_param){
-        $stmt = $db->prepare($query_string);
-        $stmt->bind_param($param_types, $bind_param);
-        $stmt->execute();
-        return $stmt->get_result();
-    }
+    include("./mysqli_connect.php");
 ?>
+<table>
+    <thead>
+        <th>
+            Id
+        </th>
+        <th>
+            Name
+        </th>
+        <th>
+            Age
+        </th>
+        <th>
+            Group
+        </th>
+    </thead>
+    <tbody>
+        <?php
+            $users = Execute($mysqli, "SELECT * FROM students");
+            while($user = $users->fetch_assoc()){
+                $id = $user["id"];
+                $name = $user["name"];
+                $age = $user["age"];
+                $group_id = $user["group_id"];
+                $group_name = Execute($mysqli, "SELECT * FROM `groups` WHERE id = $group_id")->fetch_assoc()["name"];
+                echo <<<TEXT
+                    <tr>
+                        <td>
+                            $id
+                        </td>
+                        <td>
+                            $name
+                        </td>
+                        <td>
+                            $age
+                        </td>
+                        <td>
+                            $group_name
+                        </td>
+                    </tr>
+                TEXT;
+
+            }
+        ?>
+    </tbody>
+</table>
+
+<form>
+    <input placeholder="Name" name="name" require> <br>
+    <input placeholder="Age" type="number" name="age" require> <br>
+    <input placeholder="Group" name="group" require> <br>
+    <input type="submit">
+</form>
+
+<script>
+    document.querySelector('form').addEventListener('submit', async (e)=>{
+        e.preventDefault();
+        const formData = new FormData(e.target);
+        const responce = await fetch("/add_user.php", {
+            method: "POST",
+            body: formData
+        });
+        document.location = `/index.php`;
+    })
+</script>
